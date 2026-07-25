@@ -1,0 +1,118 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Contact {
+  id                  String   @id @default(uuid())
+  phoneNumber         String   @unique
+  name                String
+  nickname            String?
+  relationship        String   @default("Friend")
+  tagsJson            String   @default("[\"Friend\"]")
+  aiEnabled           Boolean  @default(true)
+  conversationTone    String   @default("Casual")
+  interestsJson       String   @default("[]")
+  importantDatesJson  String   @default("{}")
+  preferredLanguage   String   @default("pt-BR")
+  priority            Int      @default(3)
+  notes               String   @default("")
+  status              String   @default("ActiveAI") // ActiveAI, HumanTakeover, Escalated, WaitingApproval
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  messages            Message[]
+  memories            LongTermMemory[]
+  summaries           ConversationSummary[]
+  scheduledRules      ScheduledRule[]
+  decisionLogs        DecisionLog[]
+}
+
+model Message {
+  id                  String   @id @default(uuid())
+  whatsappMessageId   String   @unique
+  contactId           String
+  sender              String   // User, Contact, AI
+  content             String
+  mediaType           String   @default("text") // text, image, audio, document, sticker
+  mediaUrl            String?
+  transcription       String?
+  isRead              Boolean  @default(false)
+  aiGenerated         Boolean  @default(false)
+  confidenceScore     Float?
+  decisionReason      String?
+  quotedMessageId     String?
+  timestamp           DateTime @default(now())
+
+  contact             Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+}
+
+model LongTermMemory {
+  id                  String   @id @default(uuid())
+  contactId           String
+  category            String   // Preference, Event, Project, Hobby, FamilyPet, InsideJoke, Travel, BirthdayImportantDate, General
+  key                 String
+  value               String
+  confidence          Float    @default(1.0)
+  embeddingJson       String?  // JSON array of floats
+  sourceMessageId     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  contact             Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+}
+
+model ConversationSummary {
+  id                  String   @id @default(uuid())
+  contactId           String
+  period              String   // daily, weekly, monthly, relationship
+  summaryText         String
+  keyTopicsJson       String   @default("[]")
+  sentiment           String   @default("neutral") // positive, neutral, negative, mixed
+  startDate           DateTime
+  endDate             DateTime
+  createdAt           DateTime @default(now())
+
+  contact             Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+}
+
+model ScheduledRule {
+  id                  String   @id @default(uuid())
+  contactId           String?
+  title               String
+  ruleType            String   // Birthday, Holiday, LongTimeNoTalk, WeeklyCheckIn, CustomReminder
+  cronExpression      String
+  promptTemplate      String
+  enabled             Boolean  @default(true)
+  lastRunAt           DateTime?
+  createdAt           DateTime @default(now())
+
+  contact             Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+}
+
+model SystemSetting {
+  id                  String   @id @default(uuid())
+  key                 String   @unique
+  valueJson           String
+  updatedAt           DateTime @updatedAt
+}
+
+model DecisionLog {
+  id                  String   @id @default(uuid())
+  contactId           String
+  messageContent      String
+  decision            String   // Replied, Ignored, Escalated, TakeoverPaused, LowConfidenceFlagged
+  reason              String
+  confidence          Float
+  modelUsed           String
+  memoriesUsedJson    String   @default("[]")
+  toolsCalledJson     String   @default("[]")
+  latencyMs           Int
+  timestamp           DateTime @default(now())
+
+  contact             Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+}

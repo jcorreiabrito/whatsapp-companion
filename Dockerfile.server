@@ -1,0 +1,27 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install Chromium & dependencies for headless WhatsApp Puppeteer
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+COPY package.json tsconfig.base.json ./
+COPY packages/ ./packages/
+COPY apps/server/ ./apps/server/
+
+RUN npm install
+RUN npm run db:generate
+RUN npm run build -w apps/server
+
+EXPOSE 3001
+
+CMD ["npm", "start", "-w", "apps/server"]

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+out/
+.env
+.env.local
+*.log
+.wwebjs_auth/
+.wwebjs_cache/
+prisma/*.db
+prisma/*.db-journal
+coverage/
